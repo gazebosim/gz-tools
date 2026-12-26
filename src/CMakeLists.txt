@@ -106,30 +106,37 @@ if(BUILD_TESTING)
     OUTPUT "${yaml_output_generated_test}"
     INPUT "${yaml_output_configured_test}")
 
-  configure_file(
-    "${PROJECT_SOURCE_DIR}/tools/junit_pass.xml.in"
-    "${CMAKE_CURRENT_BINARY_DIR}/${TEST_NAME}_pass.xml.configured"
-    @ONLY)
+  function(add_gz_cli_test TEST_NAME)
+    configure_file(
+      "${PROJECT_SOURCE_DIR}/tools/junit_pass.xml.in"
+      "${CMAKE_CURRENT_BINARY_DIR}/${TEST_NAME}_pass.xml.configured"
+      @ONLY)
 
-  configure_file(
-    "${PROJECT_SOURCE_DIR}/tools/junit_fail.xml.in"
-    "${CMAKE_CURRENT_BINARY_DIR}/${TEST_NAME}_fail.xml.configured"
-    @ONLY)
+    configure_file(
+      "${PROJECT_SOURCE_DIR}/tools/junit_fail.xml.in"
+      "${CMAKE_CURRENT_BINARY_DIR}/${TEST_NAME}_fail.xml.configured"
+      @ONLY)
 
-  # This simply executes gz. The output will be tested in the check_* test
-  add_test(
-    NAME ${TEST_NAME}
-    COMMAND ${CMAKE_COMMAND}
-    -DTEST_NAME=${TEST_NAME}
-    -DGZ_SCRIPT=${gz_script_generated_test}
-    -P ${PROJECT_SOURCE_DIR}/cmake/run_test.cmake
-  )
+    add_test(
+      NAME ${TEST_NAME}
+      COMMAND ${CMAKE_COMMAND}
+      -DTEST_NAME=${TEST_NAME}
+      -DGZ_SCRIPT=${gz_script_generated_test}
+      ${ARGN}
+      -P ${PROJECT_SOURCE_DIR}/cmake/run_test.cmake
+    )
 
-  set_tests_properties(
-    ${TEST_NAME}
-    PROPERTIES
-    ENVIRONMENT "GZ_CONFIG_PATH=${yaml_output_dir}/$<CONFIG>"
-  )
+    set_tests_properties(
+      ${TEST_NAME}
+      PROPERTIES
+      ENVIRONMENT "GZ_CONFIG_PATH=${yaml_output_dir}/$<CONFIG>"
+    )
+  endfunction()
+
+  add_gz_cli_test(${TEST_NAME})
+  add_gz_cli_test(UNIT_gz_commands_TEST
+    -DTEST_ARGUMENT=--commands
+    -DEXPECTED_OUTPUT=${TEST_NAME})
 
   if (RUBOCOP_PROGRAM)
     add_test(NAME rubocop
